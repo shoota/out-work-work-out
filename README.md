@@ -1,40 +1,46 @@
 # workout
 
-一定時間がたつと、Claude Code の全セッションに「筋トレしろ！」を表示する mod です。Claude Code v2.1.287 以上が必要です。`claude -p` などの無人実行では動きません。
+A Claude Code mod that tells you to work out. After a set interval, every running session shows `筋トレしろ！ (終わったら /workout-done)` ("Go work out! Run /workout-done when you are done"). On-screen messages are in Japanese.
 
-## インストール
+It requires Claude Code v2.1.287 or later, and does nothing in non-interactive runs such as `claude -p`.
 
-Claude Code のプロンプトで実行します。
+## Installation
+
+Run this at the Claude Code prompt:
 
 ```
 /plugin install workout --marketplace shoota/out-work-work-out
 ```
 
-`y` で marketplace の追加を承認し、スコープは user を選びます(全セッションで使うため)。インストール前から開いていた他のセッションは、開き直してください。
+Answer `y` to add the marketplace, then choose the user scope so that every session loads the mod. Restart any other sessions that were already open before the installation.
 
-手元のフォルダを直しながら使う場合は、`--marketplace` にそのフォルダのパスを指定します。インストールせずに試す場合は、`claude --plugin-dir /path/to/out-work-work-out` で起動します。
+If you are editing a local copy, point `--marketplace` at that folder instead. To try the mod without installing it, start Claude Code with `claude --plugin-dir /path/to/out-work-work-out`.
 
-## 使い方
+## Usage
 
-| コマンド | 内容 |
+| Command | Description |
 |---|---|
-| `/workout-done [内容]` | 筋トレを報告して記録し、タイマーをリセットする |
-| `/workout-log` | 直近 10 件の記録を表示する |
+| `/workout-done [note]` | Report a workout, record it, and reset the timer |
+| `/workout-log` | Show the 10 most recent records |
 
-間隔は `/config` の「筋トレの間隔(分)」で変更できます(初期値 60 分)。変更したら、開いている他のセッションは開き直してください。
+You can change the interval in `/config` under "Workout interval (minutes)" (default: 60). After changing it, restart your other open sessions.
 
-## 動き
+## Behavior
 
-- タイマーは、起動中のセッションがない状態で最初のセッションを開いた時刻から始まり、全セッションで共有します
-- 間隔が過ぎると表示を出して通知します。報告がなければ 15 分後と 30 分後にもう一度通知し、その後は通知しません
-- 表示は、報告するかタイマーがリセットされるまで残ります
-- 全セッションを閉じるか PC がスリープして 5 分を超えると、タイマーはリセットされます。5 分以内に開き直した場合は続きから数えます
-- セッション間の反映には最大 30 秒かかります
-- 記録は手元(Claude Code の設定ディレクトリ内の、この mod の保存領域)に最大 1000 件残します。外部には送りません
+- The timer starts when you open a session while no other session is running, and all sessions share it.
+- When the interval has passed, the mod shows the message and sends a notification. Without a report, it notifies again 15 and 30 minutes later, then sends no more notifications.
+- The message stays until you report a workout or the timer resets.
+- The timer resets if all sessions stay closed, or the computer sleeps, for more than 5 minutes. If you reopen a session within 5 minutes, the timer continues.
+- Changes can take up to 30 seconds to reach other sessions.
+- Up to 1,000 records are kept locally, in the mod's own storage under the Claude Code configuration directory. They are not sent to any external service.
 
-## 開発
+## Development
 
 ```
 claude plugin validate .
 claude plugin test .
 ```
+
+## License
+
+[MIT](LICENSE)
