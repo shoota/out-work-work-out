@@ -1,0 +1,13 @@
+{
+  "name": "workout",
+  "version": "0.1.0",
+  "description": "一定時間ごとに全セッションへ「筋トレしろ！」を表示し、報告を手元に記録する",
+  "userConfig": {
+    "intervalMinutes": {
+      "type": "number",
+      "title": "筋トレの間隔(分)",
+      "description": "タイマーの起点からこの時間が過ぎたら通知する",
+      "default": 60
+    }
+  }
+}

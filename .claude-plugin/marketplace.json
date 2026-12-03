@@ -1,0 +1,6 @@
+{
+  "name": "out-work-work-out",
+  "description": "作業の合間の筋トレを促す Claude Code mod",
+  "owner": { "name": "shoota" },
+  "plugins": [{ "name": "workout", "source": "./" }]
+}
