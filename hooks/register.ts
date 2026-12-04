@@ -7,13 +7,15 @@ const REPEAT_MS = 15 * 60_000
 const DEFAULT_INTERVAL_MINUTES = 60
 const LOG_LIMIT = 1000
 
-const STATUS_TEXT = '筋トレしろ！ (終わったら /workout-done)'
-// 要素数がそのまま通知回数の上限になる
-const NUDGE_TEXTS = [
-  '筋トレしろ！',
-  '筋トレは終わった？ 終わったら /workout-done で報告',
-  '筋トレは終わった？ これが最後の通知です。終わったら /workout-done で報告',
+// 表示と最初の通知の文言。設定の message で差し替えられる
+const DEFAULT_MESSAGE = 'Go work out!'
+const STATUS_HINT = "(run /workout-done when you're done)"
+const FOLLOW_UP_TEXTS = [
+  'Done with your workout? Report it with /workout-done',
+  'Done with your workout? This is the last reminder. Report it with /workout-done',
 ]
+// 最初の通知と追いかけの通知を合わせた回数が上限
+const MAX_NUDGES = 1 + FOLLOW_UP_TEXTS.length
 
 type Report = { at: number; note: string }
 // nudges はこのサイクルで通知済みの回数
@@ -41,12 +43,10 @@ const countSameDay = (reports: Report[], at: number) =>
 const stageAt = (elapsed: number, intervalMs: number) =>
   elapsed < intervalMs
     ? 0
-    : Math.min(NUDGE_TEXTS.length, 1 + Math.floor((elapsed - intervalMs) / REPEAT_MS))
+    : Math.min(MAX_NUDGES, 1 + Math.floor((elapsed - intervalMs) / REPEAT_MS))
 
 // $ を受け取る関数はファイル直下で宣言する(それ以外は validate が拒否する)
-async function nudge($: EngineInterface, stage: number) {
-  const text = NUDGE_TEXTS[stage - 1]!
-
+async function nudge($: EngineInterface, text: string) {
   try {
     const sent = await $.ui.notify(text, { title: 'workout' })
 
@@ -60,7 +60,7 @@ async function nudge($: EngineInterface, stage: number) {
   $.ui.toast(text, { timeoutMs: 15_000 })
 }
 
-async function tick($: EngineInterface, intervalMs: number) {
+async function tick($: EngineInterface, intervalMs: number, message: string) {
   try {
     const now = await $.clock.now()
     // 自分の生存を書く前に判定する。先に書くと常に「誰かがいる」ことになる
@@ -86,12 +86,12 @@ async function tick($: EngineInterface, intervalMs: number) {
     }
 
     // 表示は共有の状態に合わせる。間隔の設定がセッション間でずれても揃う
-    $.ui.status(updated.nudges > 0 ? STATUS_TEXT : undefined)
+    $.ui.status(updated.nudges > 0 ? `${message} ${STATUS_HINT}` : undefined)
     // 失敗しても、通知の権利を取ったあとの通知は落とさない
     await $.store.set('lastSeen', now).catch(() => undefined)
 
     if (isNewNudge) {
-      await nudge($, stage)
+      await nudge($, stage === 1 ? message : FOLLOW_UP_TEXTS[stage - 2]!)
     }
   } catch {
     // 保存のロックが取れないなど。タイマーは止めず次の回でやり直す
@@ -126,6 +126,8 @@ export const register: Register = (on, options) => {
   const configured = Number(options.intervalMinutes)
   const intervalMinutes = configured > 0 ? configured : DEFAULT_INTERVAL_MINUTES
   const intervalMs = intervalMinutes * 60_000
+  const configuredMessage = typeof options.message === 'string' ? options.message.trim() : ''
+  const message = configuredMessage || DEFAULT_MESSAGE
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -137,17 +139,17 @@ export const register: Register = (on, options) => {
 
     await $.command.register({
       name: 'workout-done',
-      description: '筋トレを報告してタイマーをリセットする',
-      argumentHint: '[内容]',
+      description: 'Report a workout and reset the timer',
+      argumentHint: '[note]',
       immediate: true,
     })
     await $.command.register({
       name: 'workout-log',
-      description: '筋トレの記録を表示する',
+      description: 'Show your workout records',
       immediate: true,
     })
-    $.clock.every(TICK_MS, () => tick($, intervalMs))
-    await tick($, intervalMs)
+    $.clock.every(TICK_MS, () => tick($, intervalMs, message))
+    await tick($, intervalMs, message)
 
     return started
   })
@@ -156,11 +158,11 @@ export const register: Register = (on, options) => {
     const done = await report($, e.args.trim()).catch(() => undefined)
 
     if (done === undefined) {
-      return { text: '記録できませんでした。もう一度 /workout-done を実行してください。' }
+      return { text: 'Could not record it. Run /workout-done again.' }
     }
 
     return {
-      text: `記録しました。今日 ${countSameDay(done.reports, done.now)} 回目です。次の通知は ${intervalMinutes} 分後です。`,
+      text: `Recorded. Workouts today: ${countSameDay(done.reports, done.now)}. Next notification in ${intervalMinutes} min.`,
     }
   })
 
@@ -169,11 +171,11 @@ export const register: Register = (on, options) => {
     const reports = isCycle(saved) ? saved.reports : []
 
     if (reports.length === 0) {
-      return { text: 'まだ記録がありません。' }
+      return { text: 'No records yet.' }
     }
 
-    const rows = reports.slice(-10).map(r => `${formatTime(r.at)}  ${r.note || '(内容なし)'}`)
+    const rows = reports.slice(-10).map(r => `${formatTime(r.at)}  ${r.note || '(no note)'}`)
 
-    return { text: `直近 ${rows.length} 件(全 ${reports.length} 件)\n${rows.join('\n')}` }
+    return { text: `Latest records: ${rows.length} of ${reports.length}\n${rows.join('\n')}` }
   })
 }

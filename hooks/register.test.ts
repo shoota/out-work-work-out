@@ -110,7 +110,7 @@ test('間隔が過ぎると表示し、通知は 0・15・30 分後の 3 回だ�
   expect(seen.notices.length).toBe(0)
 
   await clock.advance(1 * MINUTE)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.notices.length).toBe(1)
 
   await clock.advance(14 * MINUTE)
@@ -122,7 +122,7 @@ test('間隔が過ぎると表示し、通知は 0・15・30 分後の 3 回だ�
 
   await clock.advance(3 * HOUR)
   expect(seen.notices.length).toBe(3)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
 })
 
 test('生きているセッションがなかったら起点を取り直し、記録は残す', async ($, on) => {
@@ -147,7 +147,7 @@ test('あとから開いたセッションは、動いているタイマーを�
   expect(seen.status).toBe(undefined)
 
   await clock.advance(1 * MINUTE)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.notices.length).toBe(1)
 })
 
@@ -158,7 +158,7 @@ test('通知済みなら表示だけして、通知は重ねない', async ($, o
   })
   await $.session.start(SESSION)
 
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.notices.length).toBe(0)
 })
 
@@ -172,7 +172,7 @@ test('通知の権利を取り損ねたセッションは通知しない', async
   expect(seen.notices.length).toBe(0)
 
   await clock.advance(1 * MINUTE)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.notices.length).toBe(0)
 })
 
@@ -198,11 +198,11 @@ test('報告すると表示が消えて記録され、そこから数え直す',
     lastSeen: START - 10_000,
   })
   await $.session.start(SESSION)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.commands).toEqual(['workout-done', 'workout-log'])
 
   const done = await $.command.run({ ...TYPED, command: 'workout-done', args: 'スクワット30回' })
-  expect(done.text).toMatch(/今日 1 回目/)
+  expect(done.text).toMatch(/Workouts today: 1\./)
   expect(seen.status).toBe(undefined)
   expect(data.get('cycle')).toEqual(cycle(START, 0, [{ at: START, note: 'スクワット30回' }]))
 
@@ -221,7 +221,7 @@ test('別のセッションでの報告は、次のチェックで反映され�
     lastSeen: START - 10_000,
   })
   await $.session.start(SESSION)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
 
   put('cycle', cycle(START, 0))
   await clock.advance(30_000)
@@ -236,7 +236,7 @@ test('通知を出せない環境ではトーストにする', async ($, on) => 
   seen.hasChannel = false
   await $.session.start(SESSION)
 
-  expect(seen.toasts).toEqual(['筋トレしろ！'])
+  expect(seen.toasts).toEqual(['Go work out!'])
 })
 
 test('無人実行のセッションは何もしない', async ($, on) => {
@@ -256,13 +256,41 @@ test('間隔は設定で変えられる', { options: { intervalMinutes: 1 } }, a
   expect(seen.notices.length).toBe(1)
 })
 
+test(
+  '文言は設定で変えられ、追いかけの通知は固定のまま',
+  { options: { message: 'Do 20 squats!' } },
+  async ($, on) => {
+    const { clock, seen } = world(on, {
+      cycle: cycle(START - 60 * MINUTE, 0),
+      lastSeen: START - 10_000,
+    })
+    await $.session.start(SESSION)
+    expect(seen.status).toBe("Do 20 squats! (run /workout-done when you're done)")
+    expect(seen.notices).toEqual(['Do 20 squats!'])
+
+    await clock.advance(15 * MINUTE)
+    expect(seen.notices[1]).toMatch(/Done with your workout\?/)
+  },
+)
+
+test('文言が空白だけなら既定の文言にする', { options: { message: '   ' } }, async ($, on) => {
+  const { seen } = world(on, {
+    cycle: cycle(START - 60 * MINUTE, 0),
+    lastSeen: START - 10_000,
+  })
+  await $.session.start(SESSION)
+
+  expect(seen.status).toBe("Go work out! (run /workout-done when you're done)")
+  expect(seen.notices).toEqual(['Go work out!'])
+})
+
 test('実行中にスリープから戻ったら、起点を取り直して表示を消す', async ($, on) => {
   const { clock, data, seen, put } = world(on, {
     cycle: cycle(START - 61 * MINUTE, 1),
     lastSeen: START - 10_000,
   })
   await $.session.start(SESSION)
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
 
   // 眠っていた間は誰も生存を書いていない
   put('lastSeen', START - 10 * HOUR)
@@ -278,6 +306,6 @@ test('設定の間隔が長いセッションも、通知済みの状態なら�
   })
   await $.session.start(SESSION)
 
-  expect(seen.status).toMatch(/筋トレしろ！/)
+  expect(seen.status).toMatch(/Go work out!/)
   expect(seen.notices.length).toBe(0)
 })

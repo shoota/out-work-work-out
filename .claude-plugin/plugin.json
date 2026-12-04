@@ -1,6 +1,6 @@
 {
   "name": "workout",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Tells every Claude Code session to work out at a set interval and keeps a local log of your reports",
   "license": "MIT",
   "userConfig": {
@@ -9,6 +9,12 @@
       "title": "Workout interval (minutes)",
       "description": "Minutes from the start of the timer until the first notification",
       "default": 60
+    },
+    "message": {
+      "type": "string",
+      "title": "Workout message",
+      "description": "Text of the status line and the first notification. A blank value uses the default",
+      "default": "Go work out!"
     }
   }
 }

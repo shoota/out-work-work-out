@@ -1,6 +1,6 @@
 # workout
 
-A Claude Code mod that tells you to work out. After a set interval, every running session shows `筋トレしろ！ (終わったら /workout-done)` ("Go work out! Run /workout-done when you are done"). On-screen messages are in Japanese.
+A Claude Code mod that tells you to work out. After a set interval, every running session shows `Go work out! (run /workout-done when you're done)`.
 
 It requires Claude Code v2.1.287 or later, and does nothing in non-interactive runs such as `claude -p`.
 
@@ -23,7 +23,16 @@ If you are editing a local copy, point `--marketplace` at that folder instead. T
 | `/workout-done [note]` | Report a workout, record it, and reset the timer |
 | `/workout-log` | Show the 10 most recent records |
 
-You can change the interval in `/config` under "Workout interval (minutes)" (default: 60). After changing it, restart your other open sessions.
+## Configuration
+
+You can change these settings in `/config`. After changing them, restart your other open sessions.
+
+| Setting | Default | Description |
+|---|---|---|
+| Workout interval (minutes) | `60` | Minutes from the start of the timer until the first notification |
+| Workout message | `Go work out!` | Text of the status line and the first notification. A blank value uses the default |
+
+The `(run /workout-done when you're done)` hint after the status line message and the two follow-up notifications cannot be changed.
 
 ## Behavior
 
